@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拒付抗辩成功率分析报告 — AMEX / Discover / Diners Club</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    background: #0a0a0f;
+    color: #e0e0e0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 40px 24px;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    border-radius: 20px;
+    padding: 48px;
+    margin-bottom: 32px;
+    border: 1px solid rgba(100, 140, 255, 0.15);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(79, 172, 254, 0.08) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header h1 {
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #4fc3f7, #81d4fa, #b3e5fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .header .sub {
+    color: #8899b0;
+    font-size: 15px;
+    position: relative;
+    z-index: 1;
+  }
+  .header .meta {
+    display: flex;
+    gap: 32px;
+    margin-top: 24px;
+    position: relative;
+    z-index: 1;
+  }
+  .header .meta-item {
+    display: flex;
+    flex-direction: column;
+  }
+  .header .meta-item .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #5a6a80;
+    font-weight: 600;
+  }
+  .header .meta-item .value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #e0e0e0;
+    margin-top: 2px;
+  }
+
+  /* Card Brand Banner */
+  .brand-banner {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .brand-card {
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+    overflow: hidden;
+  }
+  .brand-card .icon {
+    font-size: 36px;
+    margin-bottom: 8px;
+  }
+  .brand-card .name {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .brand-card .total {
+    font-size: 13px;
+    color: #8899b0;
+  }
+  .brand-card .winrate {
+    font-size: 28px;
+    font-weight: 800;
+    margin-top: 12px;
+  }
+  .brand-card .winrate .label {
+    font-size: 12px;
+    font-weight: 400;
+    color: #8899b0;
+  }
+  .brand-amex {
+    background: linear-gradient(180deg, rgba(0, 113, 206, 0.15), rgba(0, 113, 206, 0.05));
+    border-color: rgba(0, 113, 206, 0.2);
+  }
+  .brand-amex .winrate { color: #4fc3f7; }
+  .brand-discover {
+    background: linear-gradient(180deg, rgba(255, 109, 0, 0.15), rgba(255, 109, 0, 0.05));
+    border-color: rgba(255, 109, 0, 0.2);
+  }
+  .brand-discover .winrate { color: #ffab40; }
+  .brand-diners {
+    background: linear-gradient(180deg, rgba(120, 120, 140, 0.12), rgba(120, 120, 140, 0.04));
+    border-color: rgba(120, 120, 140, 0.15);
+  }
+  .brand-diners .winrate { color: #666; }
+  .brand-diners .empty-tag {
+    display: inline-block;
+    background: rgba(255, 80, 80, 0.15);
+    color: #ff6b6b;
+    padding: 2px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  /* Section */
+  .section {
+    background: #12121a;
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 24px;
+    border: 1px solid #1e1e2e;
+  }
+  .section h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section h2 .badge {
+    background: #1a1a2e;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #8899b0;
+  }
+
+  /* Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  thead th {
+    background: #0d0d15;
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #5a6a80;
+    border-bottom: 2px solid #1e1e2e;
+  }
+  tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #181828;
+  }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .win-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .win-high { background: rgba(76, 175, 80, 0.15); color: #66bb6a; }
+  .win-mid { background: rgba(255, 193, 7, 0.15); color: #ffd54f; }
+  .win-low { background: rgba(244, 67, 54, 0.15); color: #ef9a9a; }
+  .win-na { background: rgba(120, 120, 140, 0.1); color: #666; }
+
+  .sample-tag {
+    display: inline-block;
+    background: rgba(255, 152, 0, 0.12);
+    color: #ffb74d;
+    padding: 1px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .sample-ok {
+    background: rgba(76, 175, 80, 0.12);
+    color: #81c784;
+  }
+
+  /* Stat Boxes */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .stat-box {
+    background: #0d0d15;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid #1a1a2a;
+    text-align: center;
+  }
+  .stat-box .num {
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #4fc3f7, #81d4fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stat-box .num.orange {
+    background: linear-gradient(135deg, #ffab40, #ffcc80);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stat-box .desc {
+    font-size: 12px;
+    color: #6a7a90;
+    margin-top: 4px;
+  }
+
+  /* RFI Flow */
+  .flow-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .flow-item {
+    background: #0d0d15;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid #1a1a2a;
+  }
+  .flow-item .pct {
+    font-size: 28px;
+    font-weight: 800;
+  }
+  .flow-item .pct.green { color: #66bb6a; }
+  .flow-item .pct.yellow { color: #ffd54f; }
+  .flow-item .pct.gray { color: #666; }
+  .flow-item .lbl {
+    font-size: 12px;
+    color: #6a7a90;
+    margin-top: 4px;
+  }
+
+  /* Arrow */
+  .arrow-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    color: #3a4a60;
+    font-size: 20px;
+    margin: 8px 0;
+  }
+
+  /* Comparison */
+  .compare-table td:first-child { font-weight: 600; }
+  .up { color: #66bb6a; }
+  .down { color: #ef5350; }
+  .same { color: #90a4ae; }
+
+  .note-box {
+    background: rgba(255, 193, 7, 0.06);
+    border: 1px solid rgba(255, 193, 7, 0.15);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 20px;
+    font-size: 13px;
+    color: #b0a080;
+    line-height: 1.8;
+  }
+  .note-box strong { color: #ffd54f; }
+
+  .divider {
+    border: none;
+    border-top: 1px solid #1e1e2e;
+    margin: 20px 0;
+  }
+
+  .tag-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .mini-tag {
+    background: #1a1a2e;
+    padding: 1px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #6a7a90;
+  }
+
+  @media (max-width: 768px) {
+    .brand-banner, .stat-grid, .flow-row { grid-template-columns: 1fr; }
+    .header .meta { flex-direction: column; gap: 12px; }
+    .header { padding: 28px 20px; }
+    .section { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🛡️ 拒付抗辩成功率分析报告</h1>
+    <div class="sub">基于 SL Order ID 的 RFI 回应情况分析 — AMEX / Discover / Diners Club</div>
+    <div class="meta">
+      <div class="meta-item">
+        <span class="label">数据来源</span>
+        <span class="value">AP-RFI_all / CC-RFI_all / GP-RFI_all<br>AP-Dispute / CC-Dispute / GP-Dispute</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">数据日期</span>
+        <span class="value">2026-06-24</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">RFI 总订单数</span>
+        <span class="value">1,452 个 SL 订单</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">拒付总记录</span>
+        <span class="value">35,006 条</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brand Banners -->
+  <div class="brand-banner">
+    <div class="brand-card brand-amex">
+      <div class="icon">🏦</div>
+      <div class="name">American Express</div>
+      <div class="total">拒付 6,628 条 &middot; 已裁决 4,925 条</div>
+      <div class="winrate">63.0% <span class="label">整体胜率</span></div>
+      <div class="tag-row" style="justify-content:center;margin-top:8px;">
+        <span class="mini-tag">RFI 已回应：100.0% (2笔)</span>
+        <span class="mini-tag">RFI 未回应：85.7% (14笔)</span>
+        <span class="mini-tag">无RFI：62.9%</span>
+      </div>
+    </div>
+    <div class="brand-card brand-discover">
+      <div class="icon">💳</div>
+      <div class="name">Discover</div>
+      <div class="total">拒付 2,756 条 &middot; 已裁决 2,250 条</div>
+      <div class="winrate">45.7% <span class="label">整体胜率</span></div>
+      <div class="tag-row" style="justify-content:center;margin-top:8px;">
+        <span class="mini-tag">RFI 已回应：52.2% (454笔)</span>
+        <span class="mini-tag">RFI 未回应：60.6% (71笔)</span>
+        <span class="mini-tag">无RFI：43.4%</span>
+      </div>
+    </div>
+    <div class="brand-card brand-diners">
+      <div class="icon">❌</div>
+      <div class="name">Diners Club</div>
+      <div class="total">—</div>
+      <div class="winrate">N/A <span class="label"></span></div>
+      <div class="empty-tag">⚠ 无任何数据</div>
+    </div>
+  </div>
+
+  <!-- Section 1: Data Sources -->
+  <div class="section">
+    <h2>📂 数据源总览 <span class="badge">6个文件</span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th>文件</th>
+          <th>类型</th>
+          <th>记录数</th>
+          <th>关键状态分布</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>US-AP-RFI_all</strong></td>
+          <td>RFI 交易</td>
+          <td>392</td>
+          <td>Completed 272 / Created 119 / Revoked 1</td>
+        </tr>
+        <tr>
+          <td><strong>US-CC-RFI_all</strong></td>
+          <td>RFI 交易</td>
+          <td>1,031</td>
+          <td>Completed 710 / Created 320 / Revoked 1</td>
+        </tr>
+        <tr>
+          <td><strong>US-GP-RFI_all</strong></td>
+          <td>RFI 交易</td>
+          <td>37</td>
+          <td>Completed 22 / Created 15</td>
+        </tr>
+        <tr style="border-top: 2px solid #2a2a3a;">
+          <td><strong>US-AP-Dispute</strong></td>
+          <td>拒付</td>
+          <td>14,433</td>
+          <td>Won 5,809 / Lost 6,306 / In-progress 1,353</td>
+        </tr>
+        <tr>
+          <td><strong>US-CC-Dispute</strong></td>
+          <td>拒付</td>
+          <td>19,489</td>
+          <td>Won 6,429 / Lost 9,280 / In-progress 2,140</td>
+        </tr>
+        <tr>
+          <td><strong>US-GP-Dispute</strong></td>
+          <td>拒付</td>
+          <td>1,084</td>
+          <td>Won 297 / Lost 595 / In-progress 88</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px;font-size:13px;color:#6a7a90;">
+      RFI 去重后共 <strong style="color:#e0e0e0;">1,452</strong> 个唯一 SL 订单（AP / CC / GP 之间无重叠）
+    </p>
+  </div>
+
+  <!-- Section 2: AMEX Deep Dive -->
+  <div class="section">
+    <h2>🏦 American Express 深度分析</h2>
+    
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="num">6,628</div>
+        <div class="desc">总拒付记录</div>
+      </div>
+      <div class="stat-box">
+        <div class="num">124</div>
+        <div class="desc">RFI 订单数</div>
+      </div>
+      <div class="stat-box">
+        <div class="num orange">0.7%</div>
+        <div class="desc">拒付中有RFI的比例</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px;font-size:15px;font-weight:600;color:#8899b0;">三种场景抗辩胜率对比</h3>
+    <table style="margin-top:12px;">
+      <thead>
+        <tr>
+          <th>场景</th>
+          <th>Won</th>
+          <th>Lost</th>
+          <th>总计</th>
+          <th>胜率</th>
+          <th>占比</th>
+          <th>样本可靠性</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>🟢 RFI 已回应</td>
+          <td>2</td>
+          <td>0</td>
+          <td>2</td>
+          <td><span class="win-badge win-high">100.0%</span></td>
+          <td>0.2%</td>
+          <td><span class="sample-tag">⚠ 仅2笔</span></td>
+        </tr>
+        <tr>
+          <td>🟡 RFI 未回应</td>
+          <td>12</td>
+          <td>2</td>
+          <td>14</td>
+          <td><span class="win-badge win-high">85.7%</span></td>
+          <td>0.5%</td>
+          <td><span class="sample-tag">⚠ 偏少</span></td>
+        </tr>
+        <tr>
+          <td>🔴 无 RFI</td>
+          <td>3,087</td>
+          <td>1,822</td>
+          <td>4,909</td>
+          <td><span class="win-badge win-mid">62.9%</span></td>
+          <td>99.4%</td>
+          <td><span class="sample-tag sample-ok">✅ 充足</span></td>
+        </tr>
+        <tr style="border-top:2px solid #2a2a3a;font-weight:700;">
+          <td><strong>整体</strong></td>
+          <td><strong>3,101</strong></td>
+          <td><strong>1,824</strong></td>
+          <td><strong>4,925</strong></td>
+          <td><span class="win-badge win-mid"><strong>63.0%</strong></span></td>
+          <td>100%</td>
+          <td>✅</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <hr class="divider">
+
+    <h3 style="font-size:15px;font-weight:600;color:#8899b0;">RFI → 拒付 转化漏斗</h3>
+    <div class="flow-row" style="margin-top:16px;">
+      <div class="flow-item">
+        <div class="pct green">124</div>
+        <div class="lbl">AMEX RFI 总数</div>
+      </div>
+      <div class="flow-item">
+        <div class="pct yellow">41 (33.1%)</div>
+        <div class="lbl">后续产生拒付</div>
+      </div>
+      <div class="flow-item">
+        <div class="pct gray">83 (66.9%)</div>
+        <div class="lbl">未产生拒付</div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:#6a7a90;text-align:center;">
+      → AMEX 的 RFI 中 <strong style="color:#e0e0e0;">三分之二</strong> 不会演变成实际拒付
+    </p>
+
+    <h3 style="margin-top:24px;font-size:15px;font-weight:600;color:#8899b0;">待定/其他状态</h3>
+    <div class="tag-row">
+      <span class="mini-tag">In-progress：1,328</span>
+      <span class="mini-tag">Pending：286</span>
+      <span class="mini-tag">Expired：74</span>
+      <span class="mini-tag">Accepted：14</span>
+      <span class="mini-tag">Cancelled：1</span>
+    </div>
+
+    <h3 style="margin-top:24px;font-size:15px;font-weight:600;color:#8899b0;">各数据源胜率</h3>
+    <table style="margin-top:8px;">
+      <thead>
+        <tr><th>数据源</th><th>拒付条数</th><th>胜率</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>AP (ApplePay / 普通)</td><td>2,673</td><td><span class="win-badge win-mid">64.7%</span></td></tr>
+        <tr><td>CC (信用卡)</td><td>3,819</td><td><span class="win-badge win-mid">61.9%</span></td></tr>
+        <tr><td>GP (Google Pay)</td><td>136</td><td><span class="win-badge win-mid">56.7%</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 3: Discover Deep Dive -->
+  <div class="section">
+    <h2>💳 Discover 深度分析</h2>
+
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="num">2,756</div>
+        <div class="desc">总拒付记录</div>
+      </div>
+      <div class="stat-box">
+        <div class="num orange">1,326</div>
+        <div class="desc">RFI 订单数</div>
+      </div>
+      <div class="stat-box">
+        <div class="num orange">20.9%</div>
+        <div class="desc">拒付中有RFI的比例</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px;font-size:15px;font-weight:600;color:#8899b0;">三种场景抗辩胜率对比</h3>
+    <table style="margin-top:12px;">
+      <thead>
+        <tr>
+          <th>场景</th>
+          <th>Won</th>
+          <th>Lost</th>
+          <th>总计</th>
+          <th>胜率</th>
+          <th>占比</th>
+          <th>样本可靠性</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>🟢 RFI 已回应</td>
+          <td>237</td>
+          <td>217</td>
+          <td>454</td>
+          <td><span class="win-badge win-mid">52.2%</span></td>
+          <td>18.0%</td>
+          <td><span class="sample-tag sample-ok">✅ 充足</span></td>
+        </tr>
+        <tr>
+          <td>🟡 RFI 未回应</td>
+          <td>43</td>
+          <td>28</td>
+          <td>71</td>
+          <td><span class="win-badge win-mid">60.6%</span></td>
+          <td>2.9%</td>
+          <td><span class="sample-tag sample-ok">✅ 中等</span></td>
+        </tr>
+        <tr>
+          <td>🔴 无 RFI</td>
+          <td>749</td>
+          <td>976</td>
+          <td>1,725</td>
+          <td><span class="win-badge win-low">43.4%</span></td>
+          <td>79.1%</td>
+          <td><span class="sample-tag sample-ok">✅ 充足</span></td>
+        </tr>
+        <tr style="border-top:2px solid #2a2a3a;font-weight:700;">
+          <td><strong>整体</strong></td>
+          <td><strong>1,029</strong></td>
+          <td><strong>1,221</strong></td>
+          <td><strong>2,250</strong></td>
+          <td><span class="win-badge win-mid"><strong>45.7%</strong></span></td>
+          <td>100%</td>
+          <td>✅</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <hr class="divider">
+
+    <h3 style="font-size:15px;font-weight:600;color:#8899b0;">RFI → 拒付 转化漏斗</h3>
+    <div class="flow-row" style="margin-top:16px;">
+      <div class="flow-item">
+        <div class="pct green">1,326</div>
+        <div class="lbl">Discover RFI 总数</div>
+      </div>
+      <div class="flow-item">
+        <div class="pct yellow">562 (42.4%)</div>
+        <div class="lbl">后续产生拒付</div>
+      </div>
+      <div class="flow-item">
+        <div class="pct gray">764 (57.6%)</div>
+        <div class="lbl">未产生拒付</div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:#6a7a90;text-align:center;">
+      → Discover 的 RFI 中约 <strong style="color:#e0e0e0;">4 成</strong> 会演变成实际拒付
+    </p>
+
+    <div class="note-box">
+      <strong>⚠ 重要发现：</strong>RFI 未回应（60.6%）胜率高于 RFI 已回应（52.2%），这与直觉相反。<br>
+      <strong>可能原因</strong>：未回应的案例中争议较小，发卡行可能直接在 RFI 阶段审核后判赢；已回应的案例往往是持卡人坚持的复杂争议。<br>
+      <strong>≠</strong> 这不代表"不回应的策略更好"，而是存在<strong>样本选择偏差</strong>——复杂的案件才需要商户回应。
+    </div>
+
+    <h3 style="margin-top:24px;font-size:15px;font-weight:600;color:#8899b0;">待定/其他状态</h3>
+    <div class="tag-row">
+      <span class="mini-tag">In-progress：334</span>
+      <span class="mini-tag">Pending：120</span>
+      <span class="mini-tag">Expired：33</span>
+      <span class="mini-tag">Accepted：18</span>
+      <span class="mini-tag">Cancelled：1</span>
+    </div>
+
+    <h3 style="margin-top:24px;font-size:15px;font-weight:600;color:#8899b0;">各数据源胜率</h3>
+    <table style="margin-top:8px;">
+      <thead>
+        <tr><th>数据源</th><th>拒付条数</th><th>胜率</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>AP (ApplePay / 普通)</td><td>606</td><td><span class="win-badge win-mid">50.5%</span></td></tr>
+        <tr><td>CC (信用卡)</td><td>2,084</td><td><span class="win-badge win-mid">44.6%</span></td></tr>
+        <tr><td>GP (Google Pay)</td><td>66</td><td><span class="win-badge win-low">35.3%</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 4: All Card Brands RFI Check -->
+  <div class="section">
+    <h2>🔎 所有卡组 RFI 覆盖情况 <span class="badge">RFI文件 vs 拒付文件</span></h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>卡组</th>
+          <th>RFI 文件中存在？</th>
+          <th>RFI 条数</th>
+          <th>拒付文件条数</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>💳 <strong>Discover</strong></td>
+          <td>✅</td>
+          <td><strong>1,334</strong></td>
+          <td>2,756</td>
+          <td>RFI 覆盖最全，可做完整分析</td>
+        </tr>
+        <tr>
+          <td>🏦 <strong>American Express</strong></td>
+          <td>✅</td>
+          <td><strong>124</strong></td>
+          <td>6,628</td>
+          <td>RFI 仅占拒付的 1.9%</td>
+        </tr>
+        <tr>
+          <td>🇨🇳 <strong>CHINA UNION PAY</strong></td>
+          <td>✅</td>
+          <td><strong>1</strong></td>
+          <td>2</td>
+          <td>仅1条，无分析意义</td>
+        </tr>
+        <tr style="background: rgba(255,80,80,0.04);">
+          <td>⬛ <strong>Mastercard</strong></td>
+          <td>❌</td>
+          <td><strong>0</strong></td>
+          <td>14,744</td>
+          <td rowspan="4" style="color:#6a7a90;">RFI 数据不在当前文件中，<br>存在于其他业务系统</td>
+        </tr>
+        <tr style="background: rgba(255,80,80,0.04);">
+          <td>⬛ <strong>Visa</strong></td>
+          <td>❌</td>
+          <td><strong>0</strong></td>
+          <td>10,874</td>
+        </tr>
+        <tr style="background: rgba(255,80,80,0.04);">
+          <td>⬛ <strong>JCB</strong></td>
+          <td>❌</td>
+          <td><strong>0</strong></td>
+          <td>2</td>
+        </tr>
+        <tr style="background: rgba(255,80,80,0.04);">
+          <td>⬛ <strong>Diners Club</strong></td>
+          <td>❌</td>
+          <td><strong>0</strong></td>
+          <td>0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 5: Core Comparison -->
+  <div class="section">
+    <h2>📊 核心对比汇总 <span class="badge">3种场景 × 2个卡组</span></h2>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>卡组</th>
+          <th>场景</th>
+          <th>Won</th>
+          <th>Lost</th>
+          <th>胜率</th>
+          <th>与无RFI差值</th>
+          <th>样本量</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td rowspan="3" style="font-weight:700;color:#4fc3f7;">AMEX</td>
+          <td>🟢 RFI 已回应</td>
+          <td>2</td>
+          <td>0</td>
+          <td><span class="win-badge win-high">100.0%</span></td>
+          <td class="up">+37.1%</td>
+          <td><span class="sample-tag">⚠ 极小</span></td>
+        </tr>
+        <tr>
+          <td>🟡 RFI 未回应</td>
+          <td>12</td>
+          <td>2</td>
+          <td><span class="win-badge win-high">85.7%</span></td>
+          <td class="up">+22.8%</td>
+          <td><span class="sample-tag">⚠ 偏少</span></td>
+        </tr>
+        <tr>
+          <td>🔴 无 RFI</td>
+          <td>3,087</td>
+          <td>1,822</td>
+          <td><span class="win-badge win-mid">62.9%</span></td>
+          <td class="same">—</td>
+          <td><span class="sample-tag sample-ok">✅ 充足</span></td>
+        </tr>
+        <tr style="border-top:2px solid #2a2a3a;">
+          <td rowspan="3" style="font-weight:700;color:#ffab40;">Discover</td>
+          <td>🟢 RFI 已回应</td>
+          <td>237</td>
+          <td>217</td>
+          <td><span class="win-badge win-mid">52.2%</span></td>
+          <td class="up">+8.8%</td>
+          <td><span class="sample-tag sample-ok">✅ 充足</span></td>
+        </tr>
+        <tr>
+          <td>🟡 RFI 未回应</td>
+          <td>43</td>
+          <td>28</td>
+          <td><span class="win-badge win-mid">60.6%</span></td>
+          <td class="up">+17.2%</td>
+          <td><span class="sample-tag sample-ok">✅ 中等</span></td>
+        </tr>
+        <tr>
+          <td>🔴 无 RFI</td>
+          <td>749</td>
+          <td>976</td>
+          <td><span class="win-badge win-low">43.4%</span></td>
+          <td class="same">—</td>
+          <td><span class="sample-tag sample-ok">✅ 充足</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 6: Key Findings -->
+  <div class="section">
+    <h2>💡 关键发现与建议</h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div style="background:#0a0a12;border-radius:12px;padding:20px;border:1px solid #1a1a2a;">
+        <div style="font-size:14px;font-weight:600;color:#4fc3f7;margin-bottom:8px;">🏦 AMEX 发现</div>
+        <ul style="list-style:none;font-size:13px;color:#b0b8c8;line-height:2;">
+          <li>• RFI 极少发生：仅 0.7% 拒付有 RFI</li>
+          <li>• 有 RFI 的订单中 66.9% 不会变成实际拒付</li>
+          <li>• RFI 相关样本太少，胜率数据仅为参考</li>
+          <li>• 整体胜率 63.0%，在各数据源中表现</li>
+          <li>&nbsp;&nbsp;&nbsp;较稳健（AP 64.7% / CC 61.9% / GP 56.7%）</li>
+        </ul>
+      </div>
+      <div style="background:#0a0a12;border-radius:12px;padding:20px;border:1px solid #1a1a2a;">
+        <div style="font-size:14px;font-weight:600;color:#ffab40;margin-bottom:8px;">💳 Discover 发现</div>
+        <ul style="list-style:none;font-size:13px;color:#b0b8c8;line-height:2;">
+          <li>• RFI 是提高胜率的关键杠杆（+8~17%）</li>
+          <li>• 有 RFI 流程的订单占拒付 20.9%</li>
+          <li>• RFI 未回应胜率（60.6%）高于已回应</li>
+          <li>&nbsp;&nbsp;&nbsp;（52.2%），但存在样本选择偏差</li>
+          <li>• 无 RFI 胜率仅 43.4%，需重点优化</li>
+        </ul>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div style="background:#0a0a12;border-radius:12px;padding:20px;border:1px solid #1a1a2a;">
+        <div style="font-size:14px;font-weight:600;color:#ef5350;margin-bottom:8px;">❌ 数据缺口</div>
+        <ul style="list-style:none;font-size:13px;color:#b0b8c8;line-height:2;">
+          <li>• <strong>Diners Club</strong>：全部 6 个文件中 0 条</li>
+          <li>• <strong>Mastercard</strong>：14,744 条拒付但 0 条 RFI</li>
+          <li>• <strong>Visa</strong>：10,874 条拒付但 0 条 RFI</li>
+        </ul>
+      </div>
+      <div style="background:#0a0a12;border-radius:12px;padding:20px;border:1px solid #1a1a2a;">
+        <div style="font-size:14px;font-weight:600;color:#66bb6a;margin-bottom:8px;">✅ 建议行动</div>
+        <ul style="list-style:none;font-size:13px;color:#b0b8c8;line-height:2;">
+          <li>• <strong>AMEX</strong>：收到 RFI 尽量回应，虽然样本少</li>
+          <li>&nbsp;&nbsp;&nbsp;但数据倾向表明回应后胜率更高</li>
+          <li>• <strong>Discover</strong>：优化 RFI 回应质量，重点</li>
+          <li>&nbsp;&nbsp;&nbsp;提升无RFI场景的拒付证据质量</li>
+          <li>• <strong>MC/Visa</strong>：需补充对应 RFI 数据文件</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div style="text-align:center;padding:32px 0 16px;font-size:12px;color:#3a4a60;">
+    分析工具：Python + Pandas &middot; 数据来源：Hermes Agent &middot; 报告生成：2026-06-24
+  </div>
+
+</div>
+</body>
+</html>
